@@ -278,7 +278,7 @@ let sheets = [];
 
 async function loadSheets() {
     try {
-        const response = await fetch(/"assets/edu/pages.json");
+        const response = await fetch("/assets/edu/pages.json");
 
         if (!response.ok) {
             throw new Error("Could not load /assets/edu/pages.json");
