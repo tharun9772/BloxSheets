@@ -224,9 +224,9 @@ footer {
 <main>
 
     <section class="hero">
-        <h1>Explore A4 Paper <span>Worksheets!</span></h1>
+        <h1>Explore A4 Paper <span>WorkSheets!</span></h1>
         <p>
-            Discover worksheets, get smarter,
+            Discover workSheets, get smarter,
             and find something new to work on!
             Colo(u)ring Sheets Are On BloxSheets (Normal Mode).
             <br>
@@ -250,11 +250,11 @@ footer {
 
     <div class="library" id="library">
         <div class="status" id="status">
-            Loading Education Worksheets...
+            Loading Education WorkSheets...
         </div>
 
         <div class="empty" id="empty">
-            No Worksheets found.
+            No WorkSheets found.
         </div>
     </div>
 
@@ -297,7 +297,7 @@ async function loadSheets() {
 
     } catch (error) {
         console.error(error);
-        status.textContent = "Failed to load coloring sheets.";
+        status.textContent = "Failed to load WorkSheets.";
         count.textContent = "0 Sheets";
     }
 }
@@ -328,21 +328,21 @@ function displaySheets(filter = "") {
 
         const img = document.createElement("img");
         img.src = sheet.image || "images/image1.png";
-        img.alt = sheet.title || "Coloring Sheet";
+        img.alt = sheet.title || "WorkSheet";
         img.loading = "lazy";
 
         const info = document.createElement("div");
         info.className = "sheet-info";
 
         const title = document.createElement("h3");
-        title.textContent = sheet.title || "Untitled Coloring Sheet";
+        title.textContent = sheet.title || "Untitled WorkSheet";
 
         const description = document.createElement("p");
         description.textContent = sheet.description || "No description available.";
 
         const label = document.createElement("span");
         label.className = "view-label";
-        label.textContent = "View Sheet →";
+        label.textContent = "View WorkSheet →";
 
         info.append(title, description, label);
         card.append(img, info);
