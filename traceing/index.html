@@ -1,0 +1,1246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BloxSheets (Tracing Tool)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #f8fafc;
+      color: #0f172a;
+      overflow-x: hidden;
+      min-height: 100%;
+    }
+
+    #lightboxView {
+      background-color: #ffffff;
+      touch-action: none;
+    }
+
+    #traceCanvas {
+      touch-action: none;
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      background: #e2e8f0;
+      border-radius: 9999px;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #0f172a;
+      cursor: pointer;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+      transition: transform 0.1s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    .glass-panel {
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      box-shadow: 0 12px 32px -12px rgba(15, 23, 42, 0.14);
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    .fade-in {
+      animation: fadeIn 0.2s ease-out forwards;
+    }
+
+    @keyframes toastUp {
+      from { opacity: 0; transform: translate(-50%, 14px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .toast-anim {
+      animation: toastUp 0.22s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900">
+
+  <div id="dropOverlay" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-6 pointer-events-none fade-in">
+    <div class="bg-white rounded-3xl p-8 max-w-sm w-full text-center shadow-2xl border-2 border-dashed border-slate-900">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-slate-100 flex items-center justify-center mb-3 text-slate-900">
+        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+        </svg>
+      </div>
+      <h2 class="text-lg font-bold text-slate-900">Drop Image to Trace</h2>
+      <p class="text-xs text-slate-500 mt-1">Loads onto a pure white background with optional B&amp;W / outline tools</p>
+    </div>
+  </div>
+
+  <div id="pickerView" class="min-h-screen flex flex-col">
+    <header class="bg-white border-b border-slate-200/80 sticky top-0 z-20">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center shadow-sm shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-lg font-bold tracking-tight leading-tight">BloxSheets (Tracing Tool)</h1>
+            <p class="text-xs text-slate-500">Turn Our Official BloxSheets Colo(u)ring Sheets Into Traceable Images And Do It To Images On Other Platforms!</p>
+          </div>
+        </div>
+        <button id="fullscreenHeaderBtn" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 transition active:scale-95">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15" />
+          </svg>
+          <span>Fullscreen</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 flex-1 flex flex-col gap-8">
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <section class="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-sm flex flex-col gap-3">
+          <div>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-semibold uppercase tracking-wider mb-1.5">
+              In-App Search
+            </span>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">BloxSheets (Colo(u)ring Sheets)</h2>
+          </div>
+
+          <div class="flex gap-2">
+            <input
+              id="colouringSearchInput"
+              type="text"
+              placeholder="Search colouring sheets by title or name..."
+              class="flex-1 bg-slate-100 rounded-2xl px-4 py-2.5 text-sm outline-none border border-transparent focus:border-slate-300 focus:bg-white transition"
+            />
+            <button id="colouringClearBtn" type="button" class="px-3.5 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition shrink-0">
+              Clear
+            </button>
+          </div>
+
+          <div id="colouringStatus" class="text-xs text-slate-500">Loading colouring sheets...</div>
+          <div id="colouringResultsGrid" class="grid grid-cols-2 gap-2.5 max-h-64 overflow-y-auto pr-1"></div>
+        </section>
+
+        <section class="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-sm flex flex-col gap-3">
+          <div>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-semibold uppercase tracking-wider mb-1.5">
+              In-App Search
+            </span>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">BloxSheets (BloxEducation) (Educational WorkSheets)</h2>
+          </div>
+
+          <div class="flex gap-2">
+            <input
+              id="eduSearchInput"
+              type="text"
+              placeholder="Search educational worksheets by title or name..."
+              class="flex-1 bg-slate-100 rounded-2xl px-4 py-2.5 text-sm outline-none border border-transparent focus:border-slate-300 focus:bg-white transition"
+            />
+            <button id="eduClearBtn" type="button" class="px-3.5 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition shrink-0">
+              Clear
+            </button>
+          </div>
+
+          <div id="eduStatus" class="text-xs text-slate-500">Loading educational worksheets...</div>
+          <div id="eduResultsGrid" class="grid grid-cols-2 gap-2.5 max-h-64 overflow-y-auto pr-1"></div>
+        </section>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <section class="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-sm flex flex-col gap-3">
+          <div>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-semibold uppercase tracking-wider mb-1.5">
+              In-App Search
+            </span>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Wikimedia Commons</h2>
+          </div>
+
+          <form id="wikiSearchForm" class="flex gap-2">
+            <input
+              id="wikiQueryInput"
+              type="text"
+              placeholder="Search Wikimedia (e.g. skull, rose, cat)..."
+              class="flex-1 bg-slate-100 rounded-2xl px-4 py-2.5 text-sm outline-none border border-transparent focus:border-slate-300 focus:bg-white transition"
+            />
+            <button type="submit" class="px-4 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition shrink-0 active:scale-[0.98]">
+              Search
+            </button>
+          </form>
+
+          <div id="wikiStatus" class="hidden text-xs text-slate-500"></div>
+          <div id="wikiResultsGrid" class="grid grid-cols-3 sm:grid-cols-4 gap-2 max-h-60 overflow-y-auto pr-1"></div>
+        </section>
+
+        <section class="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-sm flex flex-col gap-3">
+          <div>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[11px] font-semibold uppercase tracking-wider mb-1.5">
+              External Search
+            </span>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Google Images</h2>
+          </div>
+
+          <form id="googleSearchForm" class="flex gap-2">
+            <input
+              id="googleQueryInput"
+              type="text"
+              placeholder="Search exact text on Google Images..."
+              class="flex-1 bg-slate-100 rounded-2xl px-4 py-2.5 text-sm outline-none border border-transparent focus:border-slate-300 focus:bg-white transition"
+            />
+            <button type="submit" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition shrink-0 active:scale-[0.98]">
+              <svg class="w-4 h-4 text-blue-400" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81z"/>
+              </svg>
+              <span>Search Google</span>
+            </button>
+          </form>
+
+          <p class="text-xs text-slate-500 leading-relaxed">
+            Copy any image from Google (right-click &rarr; <strong>Copy Image</strong>) and press <strong>Ctrl+V</strong> or click <strong>Paste Image</strong> here.
+          </p>
+        </section>
+      </div>
+
+      <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <button id="pasteImageBtn" class="group bg-white rounded-3xl border-2 border-dashed border-slate-300 hover:border-slate-900 p-6 flex flex-col items-center justify-center text-center gap-2.5 transition active:scale-[0.98]">
+          <div class="w-12 h-12 rounded-2xl bg-slate-100 group-hover:bg-slate-900 group-hover:text-white flex items-center justify-center transition">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 01-.75.75H9a.75.75 0 01-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184" />
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">Paste Image (Ctrl+V)</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Right-click "Copy Image" on Google &amp; paste straight in</p>
+          </div>
+        </button>
+
+        <label class="cursor-pointer group bg-white rounded-3xl border border-slate-200/80 hover:border-slate-900 p-6 flex flex-col items-center justify-center text-center gap-2.5 transition shadow-sm active:scale-[0.98]">
+          <div class="w-12 h-12 rounded-2xl bg-slate-100 group-hover:bg-slate-900 group-hover:text-white flex items-center justify-center transition">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">Upload / Camera Roll</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Choose a saved image or drag-and-drop anywhere</p>
+          </div>
+          <input id="fileInput" type="file" accept="image/*" class="hidden" />
+        </label>
+
+        <div class="bg-white rounded-3xl border border-slate-200/80 p-5 flex flex-col justify-center gap-2.5 shadow-sm">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center text-slate-700 shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244" />
+              </svg>
+            </div>
+            <h3 class="text-sm font-bold text-slate-900">Paste Image URL</h3>
+          </div>
+          <form id="urlForm" class="flex flex-col gap-2">
+            <input
+              id="urlInput"
+              type="url"
+              placeholder="https://example.com/drawing.png"
+              class="w-full bg-slate-100 rounded-xl px-3 py-2 text-xs outline-none border border-transparent focus:border-slate-300 focus:bg-white transition"
+            />
+            <button type="submit" class="w-full py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition active:scale-[0.98]">
+              Load URL into Lightbox
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <section>
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Instant Starter Outlines</h2>
+            <p class="text-xs text-slate-500">Tap any template to test the pure white lightbox right away</p>
+          </div>
+        </div>
+        <div id="starterGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        </div>
+      </section>
+    </main>
+
+    <footer class="py-5 text-center text-xs text-slate-400 border-t border-slate-200/70">
+      BloxSheets (Tracing Tool) · Turn your screen brightness up to 100% before placing paper on top.
+    </footer>
+  </div>
+
+  <div id="lightboxView" class="hidden fixed inset-0 z-30 bg-white overflow-hidden select-none">
+    <canvas id="traceCanvas" class="w-full h-full cursor-grab active:cursor-grabbing"></canvas>
+
+    <div id="brightnessHint" class="fixed top-16 left-1/2 -translate-x-1/2 z-30 glass-panel px-3.5 py-1.5 rounded-full flex items-center gap-2 text-xs text-slate-700">
+      <svg class="w-4 h-4 text-amber-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
+      </svg>
+      <span>Tip: Set screen brightness to <strong>100%</strong> for best paper visibility</span>
+      <button id="closeHintBtn" class="text-slate-400 hover:text-slate-900 ml-1 font-bold">&times;</button>
+    </div>
+
+    <div id="topControls" class="fixed top-3 left-3 right-3 z-30 flex items-center justify-between gap-2 pointer-events-none">
+      <button id="backBtn" class="pointer-events-auto glass-panel inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-semibold text-slate-800 hover:bg-white transition active:scale-95">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+        </svg>
+        <span class="hidden sm:inline">Change Image</span>
+      </button>
+
+      <div class="pointer-events-auto flex items-center gap-2">
+        <button id="fullscreenBtn" class="glass-panel p-2.5 rounded-2xl text-slate-700 hover:bg-white transition active:scale-95" title="Toggle Fullscreen">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15" />
+          </svg>
+        </button>
+
+        <button id="lockScreenBtn" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold shadow-lg transition active:scale-95">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+          </svg>
+          <span>Lock Screen</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="bottomControls" class="fixed bottom-3 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-1.5rem)] max-w-3xl pointer-events-none flex justify-center">
+      <div class="pointer-events-auto glass-panel rounded-3xl p-3 sm:p-4 w-full flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-2xl overflow-x-auto max-w-full" id="modeSwitcher">
+            <button data-mode="original" class="mode-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-white transition whitespace-nowrap">
+              Original
+            </button>
+            <button data-mode="threshold" class="mode-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-white transition whitespace-nowrap">
+              Threshold (B&amp;W)
+            </button>
+            <button data-mode="edge" class="mode-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-white transition whitespace-nowrap">
+              Edge / Outline
+            </button>
+            <button data-mode="grayscale" class="mode-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-white transition whitespace-nowrap">
+              Grayscale
+            </button>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <button id="invertBtn" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition active:scale-95" title="Invert Black & White">
+              Invert
+            </button>
+            <button id="flipBtn" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition active:scale-95" title="Flip Horizontal">
+              Flip
+            </button>
+            <button id="rotateLeftBtn" class="p-1.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition active:scale-95" title="Rotate -15°">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3" />
+              </svg>
+            </button>
+            <button id="rotateRightBtn" class="p-1.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition active:scale-95" title="Rotate +15°">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 15l6-6m0 0l-6-6m6 6H9a6 6 0 000 12h3" />
+              </svg>
+            </button>
+            <button id="resetPosBtn" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition active:scale-95" title="Reset Position, Zoom & Rotation">
+              Reset
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 pt-1 border-t border-slate-200/70">
+          <div class="flex flex-col gap-1">
+            <div class="flex items-center justify-between text-[11px] font-semibold text-slate-600">
+              <span id="thresholdLabel">Threshold / Contrast</span>
+              <span id="thresholdVal">185</span>
+            </div>
+            <input id="thresholdSlider" type="range" min="10" max="250" value="185" class="w-full" />
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <div class="flex items-center justify-between text-[11px] font-semibold text-slate-600">
+              <span>Line Darkness</span>
+              <span id="gammaVal">1.3</span>
+            </div>
+            <input id="gammaSlider" type="range" min="3" max="30" value="13" class="w-full" />
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <div class="flex items-center justify-between text-[11px] font-semibold text-slate-600">
+              <span>Brightness</span>
+              <span id="brightnessVal">0</span>
+            </div>
+            <input id="brightnessSlider" type="range" min="-100" max="100" value="0" class="w-full" />
+          </div>
+        </div>
+
+        <div class="text-[11px] text-center text-slate-400">
+          Drag to move · Scroll / Pinch to zoom · Rotate buttons to align with your paper
+        </div>
+      </div>
+    </div>
+
+    <button
+      id="unlockBtn"
+      class="hidden fixed top-3 right-3 z-40 px-3 py-1.5 rounded-full bg-slate-900/15 hover:bg-slate-900/30 text-slate-900/60 hover:text-slate-900 text-xs font-semibold backdrop-blur-sm transition flex items-center gap-1.5"
+      title="Tap to unlock controls"
+    >
+      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 10.5V6.75a4.5 4.5 0 119 0v3.75M3.75 21.75h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H3.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+      </svg>
+      <span>Unlock</span>
+    </button>
+  </div>
+
+  <div id="toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-medium shadow-lg toast-anim"></div>
+
+  <script>
+    const STARTER_TEMPLATES = [
+      {
+        name: 'Star & Moon',
+        svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+          <rect width="600" height="600" fill="#ffffff"/>
+          <path d="M350 130 C250 130, 175 205, 175 305 C175 405, 250 480, 350 480 C305 450, 275 385, 275 305 C275 225, 305 160, 350 130 Z" fill="none" stroke="#000000" stroke-width="10" stroke-linejoin="round"/>
+          <polygon points="435,175 453,212 494,218 464,247 471,288 435,269 399,288 406,247 376,218 417,212" fill="none" stroke="#000000" stroke-width="9" stroke-linejoin="round"/>
+          <polygon points="415,360 425,380 447,383 431,399 435,421 415,410 395,421 399,399 383,383 405,380" fill="none" stroke="#000000" stroke-width="8" stroke-linejoin="round"/>
+        </svg>`
+      },
+      {
+        name: 'Geometric Rose',
+        svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+          <rect width="600" height="600" fill="#ffffff"/>
+          <circle cx="300" cy="275" r="145" fill="none" stroke="#000000" stroke-width="8"/>
+          <path d="M300 130 C355 170, 365 240, 300 275 C235 240, 245 170, 300 130 Z" fill="none" stroke="#000000" stroke-width="8"/>
+          <path d="M425 225 C415 290, 360 320, 300 275 C335 215, 395 195, 425 225 Z" fill="none" stroke="#000000" stroke-width="8"/>
+          <path d="M175 225 C185 290, 240 320, 300 275 C265 215, 205 195, 175 225 Z" fill="none" stroke="#000000" stroke-width="8"/>
+          <path d="M300 275 C365 295, 390 365, 300 420 C210 365, 235 295, 300 275 Z" fill="none" stroke="#000000" stroke-width="8"/>
+          <circle cx="300" cy="275" r="32" fill="none" stroke="#000000" stroke-width="8"/>
+          <path d="M300 420 L300 545" fill="none" stroke="#000000" stroke-width="9" stroke-linecap="round"/>
+          <path d="M300 475 C240 450, 205 475, 215 510 C255 515, 285 498, 300 475 Z" fill="none" stroke="#000000" stroke-width="8"/>
+          <path d="M300 460 C360 435, 395 460, 385 495 C345 500, 315 483, 300 460 Z" fill="none" stroke="#000000" stroke-width="8"/>
+        </svg>`
+      },
+      {
+        name: 'Cat Outline',
+        svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+          <rect width="600" height="600" fill="#ffffff"/>
+          <path d="M195 235 L175 120 L265 175 C288 168, 312 168, 335 175 L425 120 L405 235 C425 260, 435 290, 435 320 C435 395, 375 440, 300 440 C225 440, 165 395, 165 320 C165 290, 175 260, 195 235 Z" fill="none" stroke="#000000" stroke-width="9" stroke-linejoin="round"/>
+          <ellipse cx="245" cy="305" rx="22" ry="28" fill="none" stroke="#000000" stroke-width="8"/>
+          <ellipse cx="355" cy="305" rx="22" ry="28" fill="none" stroke="#000000" stroke-width="8"/>
+          <circle cx="248" cy="305" r="9" fill="#000000"/>
+          <circle cx="352" cy="305" r="9" fill="#000000"/>
+          <polygon points="300,332 284,352 316,352" fill="none" stroke="#000000" stroke-width="7" stroke-linejoin="round"/>
+          <path d="M270 372 Q285 390 300 370 Q315 390 330 372" fill="none" stroke="#000000" stroke-width="7" stroke-linecap="round"/>
+          <path d="M120 315 L205 325 M120 350 L205 345 M480 315 L395 325 M480 350 L395 345" fill="none" stroke="#000000" stroke-width="7" stroke-linecap="round"/>
+        </svg>`
+      },
+      {
+        name: 'Skull',
+        svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+          <rect width="600" height="600" fill="#ffffff"/>
+          <path d="M300 105 C195 105, 145 175, 145 265 C145 325, 175 365, 205 392 L215 475 L385 475 L395 392 C425 365, 455 325, 455 265 C455 175, 405 105, 300 105 Z" fill="none" stroke="#000000" stroke-width="9" stroke-linejoin="round"/>
+          <circle cx="235" cy="275" r="42" fill="none" stroke="#000000" stroke-width="8"/>
+          <circle cx="365" cy="275" r="42" fill="none" stroke="#000000" stroke-width="8"/>
+          <polygon points="300,315 278,360 322,360" fill="none" stroke="#000000" stroke-width="8" stroke-linejoin="round"/>
+          <path d="M235 420 L235 475 M267 420 L267 475 M300 420 L300 475 M333 420 L333 475 M365 420 L365 475" fill="none" stroke="#000000" stroke-width="8" stroke-linecap="round"/>
+          <path d="M215 420 L385 420" fill="none" stroke="#000000" stroke-width="8" stroke-linecap="round"/>
+        </svg>`
+      }
+    ];
+
+    const state = {
+      sourceImg: null,
+      processedCanvas: null,
+      mode: 'original',
+      threshold: 185,
+      gamma: 1.3,
+      brightness: 0,
+      invert: false,
+      flipX: false,
+      rotationDeg: 0,
+      scale: 1,
+      offsetX: 0,
+      offsetY: 0,
+      isLocked: false,
+      colouringItems: [],
+      eduItems: []
+    };
+
+    const pickerView = document.getElementById('pickerView');
+    const lightboxView = document.getElementById('lightboxView');
+    const traceCanvas = document.getElementById('traceCanvas');
+    const ctx = traceCanvas.getContext('2d');
+
+    const starterGrid = document.getElementById('starterGrid');
+    const colouringSearchInput = document.getElementById('colouringSearchInput');
+    const colouringClearBtn = document.getElementById('colouringClearBtn');
+    const colouringStatus = document.getElementById('colouringStatus');
+    const colouringResultsGrid = document.getElementById('colouringResultsGrid');
+
+    const eduSearchInput = document.getElementById('eduSearchInput');
+    const eduClearBtn = document.getElementById('eduClearBtn');
+    const eduStatus = document.getElementById('eduStatus');
+    const eduResultsGrid = document.getElementById('eduResultsGrid');
+
+    const wikiSearchForm = document.getElementById('wikiSearchForm');
+    const wikiQueryInput = document.getElementById('wikiQueryInput');
+    const wikiStatus = document.getElementById('wikiStatus');
+    const wikiResultsGrid = document.getElementById('wikiResultsGrid');
+
+    const googleSearchForm = document.getElementById('googleSearchForm');
+    const googleQueryInput = document.getElementById('googleQueryInput');
+
+    const pasteImageBtn = document.getElementById('pasteImageBtn');
+    const fileInput = document.getElementById('fileInput');
+    const urlForm = document.getElementById('urlForm');
+    const urlInput = document.getElementById('urlInput');
+    const dropOverlay = document.getElementById('dropOverlay');
+
+    const backBtn = document.getElementById('backBtn');
+    const lockScreenBtn = document.getElementById('lockScreenBtn');
+    const unlockBtn = document.getElementById('unlockBtn');
+    const topControls = document.getElementById('topControls');
+    const bottomControls = document.getElementById('bottomControls');
+    const brightnessHint = document.getElementById('brightnessHint');
+    const closeHintBtn = document.getElementById('closeHintBtn');
+
+    const fullscreenBtn = document.getElementById('fullscreenBtn');
+    const fullscreenHeaderBtn = document.getElementById('fullscreenHeaderBtn');
+
+    const modeButtons = document.querySelectorAll('.mode-btn');
+    const invertBtn = document.getElementById('invertBtn');
+    const flipBtn = document.getElementById('flipBtn');
+    const rotateLeftBtn = document.getElementById('rotateLeftBtn');
+    const rotateRightBtn = document.getElementById('rotateRightBtn');
+    const resetPosBtn = document.getElementById('resetPosBtn');
+
+    const thresholdSlider = document.getElementById('thresholdSlider');
+    const gammaSlider = document.getElementById('gammaSlider');
+    const brightnessSlider = document.getElementById('brightnessSlider');
+    const thresholdVal = document.getElementById('thresholdVal');
+    const thresholdLabel = document.getElementById('thresholdLabel');
+    const gammaVal = document.getElementById('gammaVal');
+    const brightnessVal = document.getElementById('brightnessVal');
+
+    const toastEl = document.getElementById('toast');
+    let toastTimeout = null;
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.remove('hidden');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toastEl.classList.add('hidden');
+      }, 2400);
+    }
+
+    function renderStarterTemplates() {
+      starterGrid.innerHTML = '';
+      STARTER_TEMPLATES.forEach((tpl) => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'group bg-white rounded-2xl border border-slate-200/80 hover:border-slate-900 p-3 flex flex-col items-center gap-2.5 transition shadow-sm hover:shadow active:scale-[0.98] text-left';
+        const dataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(tpl.svg);
+        card.innerHTML = `
+          <div class="w-full aspect-square rounded-xl bg-white border border-slate-100 flex items-center justify-center overflow-hidden p-2">
+            <img src="${dataUrl}" alt="${tpl.name}" class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-200" />
+          </div>
+          <span class="text-xs font-semibold text-slate-800 w-full truncate text-center">${tpl.name}</span>
+        `;
+        card.addEventListener('click', () => loadImageFromSrc(dataUrl, tpl.name));
+        starterGrid.appendChild(card);
+      });
+    }
+
+    function renderCatalogItems(items, query, gridEl, statusEl, emptyLabel) {
+      const q = (query || '').trim().toLowerCase();
+      const filtered = q
+        ? items.filter((item) => {
+            const title = (item.title || '').toLowerCase();
+            const desc = (item.description || '').toLowerCase();
+            return title.includes(q) || desc.includes(q);
+          })
+        : items;
+
+      gridEl.innerHTML = '';
+
+      if (!filtered.length) {
+        statusEl.textContent = `No matching ${emptyLabel}.`;
+        return;
+      }
+
+      statusEl.textContent = q
+        ? `Showing ${filtered.length} of ${items.length} ${emptyLabel}`
+        : `${items.length} ${emptyLabel} available — tap to load`;
+
+      filtered.forEach((item) => {
+        const title = item.title || 'Untitled';
+        const desc = item.description || '';
+        const imgSrc = item.image || '';
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'group rounded-2xl border border-slate-200 hover:border-slate-900 bg-white p-2 flex flex-col items-start gap-1.5 text-left transition active:scale-[0.98]';
+        btn.innerHTML = `
+          <div class="w-full aspect-square rounded-xl bg-white border border-slate-100 overflow-hidden flex items-center justify-center p-1.5">
+            <img src="${imgSrc}" alt="${title.replace(/"/g, '&quot;')}" loading="lazy" class="w-full h-full object-contain group-hover:scale-105 transition-transform" />
+          </div>
+          <span class="text-xs font-semibold text-slate-800 line-clamp-1 w-full">${title}</span>
+          ${desc ? `<span class="text-[11px] text-slate-500 line-clamp-1 w-full">${desc}</span>` : ''}
+        `;
+        btn.addEventListener('click', () => loadImageFromSrc(imgSrc, title));
+        gridEl.appendChild(btn);
+      });
+    }
+
+    async function loadJsonCatalog(url, targetKey, gridEl, statusEl, inputEl, emptyLabel) {
+      try {
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const items = Array.isArray(data) ? data : [];
+        state[targetKey] = items;
+        renderCatalogItems(items, inputEl.value, gridEl, statusEl, emptyLabel);
+      } catch (err) {
+        console.warn(`Could not load ${url}:`, err);
+        statusEl.textContent = `Could not load ${url} (host JSON at ${url} to browse here).`;
+      }
+    }
+
+    colouringSearchInput.addEventListener('input', () => {
+      renderCatalogItems(
+        state.colouringItems,
+        colouringSearchInput.value,
+        colouringResultsGrid,
+        colouringStatus,
+        'colouring sheets'
+      );
+    });
+
+    colouringClearBtn.addEventListener('click', () => {
+      colouringSearchInput.value = '';
+      renderCatalogItems(
+        state.colouringItems,
+        '',
+        colouringResultsGrid,
+        colouringStatus,
+        'colouring sheets'
+      );
+    });
+
+    eduSearchInput.addEventListener('input', () => {
+      renderCatalogItems(
+        state.eduItems,
+        eduSearchInput.value,
+        eduResultsGrid,
+        eduStatus,
+        'educational worksheets'
+      );
+    });
+
+    eduClearBtn.addEventListener('click', () => {
+      eduSearchInput.value = '';
+      renderCatalogItems(
+        state.eduItems,
+        '',
+        eduResultsGrid,
+        eduStatus,
+        'educational worksheets'
+      );
+    });
+
+    wikiSearchForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const q = wikiQueryInput.value.trim();
+      if (!q) {
+        showToast('Type a search term for Wikimedia Commons');
+        return;
+      }
+
+      wikiStatus.classList.remove('hidden');
+      wikiStatus.textContent = 'Searching Wikimedia Commons...';
+      wikiResultsGrid.innerHTML = '';
+
+      try {
+        const endpoint =
+          'https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=16&prop=imageinfo&iiprop=url|thumbmime&iiurlwidth=480&format=json&origin=*&gsrsearch=' +
+          encodeURIComponent(q);
+
+        const res = await fetch(endpoint);
+        const data = await res.json();
+        const pages = data?.query?.pages ? Object.values(data.query.pages) : [];
+
+        const validItems = pages
+          .map((p) => {
+            const info = p.imageinfo && p.imageinfo[0];
+            const thumbUrl = info?.thumburl || info?.url;
+            const fullUrl = info?.url || thumbUrl;
+            const cleanTitle = (p.title || '').replace(/^File:/i, '').replace(/\.[^/.]+$/, '');
+            return thumbUrl ? { title: cleanTitle, thumbUrl, fullUrl } : null;
+          })
+          .filter(Boolean);
+
+        if (!validItems.length) {
+          wikiStatus.textContent = 'No Wikimedia images found. Try another keyword.';
+          return;
+        }
+
+        wikiStatus.textContent = `Tap any image to load (${validItems.length} results):`;
+        validItems.forEach((item) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'group relative aspect-square rounded-xl border border-slate-200 hover:border-slate-900 overflow-hidden bg-white transition active:scale-95';
+          btn.title = item.title;
+          btn.innerHTML = `<img src="${item.thumbUrl}" alt="${item.title.replace(/"/g, '&quot;')}" loading="lazy" class="w-full h-full object-contain p-1 group-hover:scale-105 transition-transform" />`;
+          btn.addEventListener('click', () => {
+            loadImageFromSrc(item.fullUrl || item.thumbUrl, item.title);
+          });
+          wikiResultsGrid.appendChild(btn);
+        });
+      } catch (err) {
+        console.error(err);
+        wikiStatus.textContent = 'Could not reach Wikimedia Commons. Check connection or paste an image.';
+      }
+    });
+
+    googleSearchForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const rawQuery = googleQueryInput.value.trim();
+      if (!rawQuery) {
+        showToast('Enter text to search on Google Images');
+        return;
+      }
+      const googleUrl = 'https://www.google.com/search?tbm=isch&q=' + encodeURIComponent(rawQuery);
+      window.open(googleUrl, '_blank', 'noopener,noreferrer');
+      showToast('Opened Google Images — Copy Image then press Ctrl+V here');
+    });
+
+    function loadImageFromSrc(src, label = 'Image') {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        state.sourceImg = img;
+        resetTransform();
+        processImage();
+        enterLightbox();
+        showToast(`Loaded "${label}"`);
+      };
+      img.onerror = () => {
+        const fallbackImg = new Image();
+        fallbackImg.onload = () => {
+          state.sourceImg = fallbackImg;
+          resetTransform();
+          processImage();
+          enterLightbox();
+          showToast(`Loaded "${label}"`);
+        };
+        fallbackImg.onerror = () => {
+          showToast('Could not load image. Try "Copy Image" & Paste (Ctrl+V).');
+        };
+        fallbackImg.src = src;
+      };
+      img.src = src;
+    }
+
+    function loadImageFromFile(file) {
+      if (!file || !file.type.startsWith('image/')) {
+        showToast('Please select or drop a valid image file');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        loadImageFromSrc(e.target.result, file.name || 'Uploaded Image');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function processImage() {
+      if (!state.sourceImg) return;
+
+      const maxDim = 1600;
+      let w = state.sourceImg.naturalWidth || state.sourceImg.width;
+      let h = state.sourceImg.naturalHeight || state.sourceImg.height;
+      if (!w || !h) return;
+
+      if (w > maxDim || h > maxDim) {
+        const ratio = Math.min(maxDim / w, maxDim / h);
+        w = Math.round(w * ratio);
+        h = Math.round(h * ratio);
+      }
+
+      const workCanvas = document.createElement('canvas');
+      workCanvas.width = w;
+      workCanvas.height = h;
+      const wCtx = workCanvas.getContext('2d', { willReadFrequently: true });
+
+      wCtx.fillStyle = '#ffffff';
+      wCtx.fillRect(0, 0, w, h);
+      wCtx.drawImage(state.sourceImg, 0, 0, w, h);
+
+      if (
+        state.mode === 'original' &&
+        !state.invert &&
+        state.brightness === 0 &&
+        Math.abs(state.gamma - 1.0) < 0.02
+      ) {
+        state.processedCanvas = workCanvas;
+        renderLightboxCanvas();
+        return;
+      }
+
+      const imgData = wCtx.getImageData(0, 0, w, h);
+      const data = imgData.data;
+      const len = data.length;
+
+      const brightOffset = state.brightness * 2.55;
+      const invGamma = 1 / Math.max(0.1, state.gamma);
+
+      const gammaLUT = new Uint8ClampedArray(256);
+      for (let i = 0; i < 256; i++) {
+        gammaLUT[i] = Math.min(255, Math.max(0, Math.round(255 * Math.pow(i / 255, invGamma))));
+      }
+
+      const gray = new Float32Array(w * h);
+
+      for (let i = 0, p = 0; i < len; i += 4, p++) {
+        let r = data[i] + brightOffset;
+        let g = data[i + 1] + brightOffset;
+        let b = data[i + 2] + brightOffset;
+
+        r = gammaLUT[Math.min(255, Math.max(0, Math.round(r)))];
+        g = gammaLUT[Math.min(255, Math.max(0, Math.round(g)))];
+        b = gammaLUT[Math.min(255, Math.max(0, Math.round(b)))];
+
+        if (state.invert) {
+          r = 255 - r;
+          g = 255 - g;
+          b = 255 - b;
+        }
+
+        if (state.mode === 'original') {
+          data[i] = r;
+          data[i + 1] = g;
+          data[i + 2] = b;
+          data[i + 3] = 255;
+        } else {
+          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+          gray[p] = lum;
+        }
+      }
+
+      if (state.mode === 'threshold') {
+        const thresh = state.threshold;
+        for (let i = 0, p = 0; i < len; i += 4, p++) {
+          const val = gray[p] < thresh ? 0 : 255;
+          data[i] = val;
+          data[i + 1] = val;
+          data[i + 2] = val;
+          data[i + 3] = 255;
+        }
+      } else if (state.mode === 'grayscale') {
+        const contrast = (state.threshold - 128) * 1.4;
+        const factor = (259 * (contrast + 255)) / (255 * (259 - contrast));
+        for (let i = 0, p = 0; i < len; i += 4, p++) {
+          let v = factor * (gray[p] - 128) + 128;
+          v = Math.min(255, Math.max(0, v));
+          data[i] = v;
+          data[i + 1] = v;
+          data[i + 2] = v;
+          data[i + 3] = 255;
+        }
+      } else if (state.mode === 'edge') {
+        const sensitivity = Math.max(0.25, (260 - state.threshold) / 90);
+        for (let y = 1; y < h - 1; y++) {
+          for (let x = 1; x < w - 1; x++) {
+            const idx = y * w + x;
+            const tl = gray[idx - w - 1], tc = gray[idx - w], tr = gray[idx - w + 1];
+            const ml = gray[idx - 1],                 mr = gray[idx + 1];
+            const bl = gray[idx + w - 1], bc = gray[idx + w], br = gray[idx + w + 1];
+
+            const gx = -tl + tr - 2 * ml + 2 * mr - bl + br;
+            const gy = -tl - 2 * tc - tr + bl + 2 * bc + br;
+            const mag = Math.sqrt(gx * gx + gy * gy) * sensitivity;
+
+            const edgeVal = mag > 45 ? Math.max(0, 255 - Math.min(255, mag * 1.35)) : 255;
+            const outIdx = idx * 4;
+            data[outIdx] = edgeVal;
+            data[outIdx + 1] = edgeVal;
+            data[outIdx + 2] = edgeVal;
+            data[outIdx + 3] = 255;
+          }
+        }
+      }
+
+      wCtx.putImageData(imgData, 0, 0);
+      state.processedCanvas = workCanvas;
+      renderLightboxCanvas();
+    }
+
+    function resizeCanvas() {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = traceCanvas.getBoundingClientRect();
+      traceCanvas.width = Math.max(1, Math.round(rect.width * dpr));
+      traceCanvas.height = Math.max(1, Math.round(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      renderLightboxCanvas();
+    }
+
+    function renderLightboxCanvas() {
+      const rect = traceCanvas.getBoundingClientRect();
+      const cw = rect.width;
+      const ch = rect.height;
+
+      ctx.save();
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, cw, ch);
+
+      if (state.processedCanvas) {
+        const iw = state.processedCanvas.width;
+        const ih = state.processedCanvas.height;
+
+        const fitScale = Math.min((cw * 0.86) / iw, (ch * 0.76) / ih, 1);
+        const drawW = iw * fitScale * state.scale;
+        const drawH = ih * fitScale * state.scale;
+
+        ctx.translate(cw / 2 + state.offsetX, ch / 2 + state.offsetY);
+        ctx.rotate((state.rotationDeg * Math.PI) / 180);
+        ctx.scale(state.flipX ? -1 : 1, 1);
+
+        ctx.drawImage(state.processedCanvas, -drawW / 2, -drawH / 2, drawW, drawH);
+      }
+
+      ctx.restore();
+    }
+
+    function resetTransform() {
+      state.scale = 1;
+      state.offsetX = 0;
+      state.offsetY = 0;
+      state.rotationDeg = 0;
+      state.flipX = false;
+      renderLightboxCanvas();
+    }
+
+    function enterLightbox() {
+      pickerView.classList.add('hidden');
+      lightboxView.classList.remove('hidden');
+      setLocked(false);
+      resizeCanvas();
+    }
+
+    function exitLightbox() {
+      setLocked(false);
+      lightboxView.classList.add('hidden');
+      pickerView.classList.remove('hidden');
+    }
+
+    function setLocked(locked) {
+      state.isLocked = locked;
+      if (locked) {
+        topControls.classList.add('hidden');
+        bottomControls.classList.add('hidden');
+        brightnessHint.classList.add('hidden');
+        unlockBtn.classList.remove('hidden');
+        traceCanvas.style.cursor = 'default';
+      } else {
+        topControls.classList.remove('hidden');
+        bottomControls.classList.remove('hidden');
+        unlockBtn.classList.add('hidden');
+        traceCanvas.style.cursor = 'grab';
+      }
+    }
+
+    backBtn.addEventListener('click', exitLightbox);
+    lockScreenBtn.addEventListener('click', () => {
+      setLocked(true);
+      showToast('Screen locked — place your paper & trace');
+    });
+    unlockBtn.addEventListener('click', () => {
+      setLocked(false);
+      showToast('Controls unlocked');
+    });
+    closeHintBtn.addEventListener('click', () => brightnessHint.classList.add('hidden'));
+
+    let isDragging = false;
+    let lastX = 0;
+    let lastY = 0;
+    let pinchStartDist = 0;
+    let pinchStartScale = 1;
+
+    function getTouchDist(touches) {
+      const dx = touches[0].clientX - touches[1].clientX;
+      const dy = touches[0].clientY - touches[1].clientY;
+      return Math.hypot(dx, dy);
+    }
+
+    traceCanvas.addEventListener('pointerdown', (e) => {
+      if (state.isLocked || !state.processedCanvas) return;
+      isDragging = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      traceCanvas.setPointerCapture(e.pointerId);
+    });
+
+    traceCanvas.addEventListener('pointermove', (e) => {
+      if (!isDragging || state.isLocked) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      state.offsetX += dx;
+      state.offsetY += dy;
+      renderLightboxCanvas();
+    });
+
+    traceCanvas.addEventListener('pointerup', (e) => {
+      isDragging = false;
+      if (traceCanvas.hasPointerCapture(e.pointerId)) {
+        traceCanvas.releasePointerCapture(e.pointerId);
+      }
+    });
+
+    traceCanvas.addEventListener('touchstart', (e) => {
+      if (state.isLocked) return;
+      if (e.touches.length === 2) {
+        isDragging = false;
+        pinchStartDist = getTouchDist(e.touches);
+        pinchStartScale = state.scale;
+      }
+    }, { passive: false });
+
+    traceCanvas.addEventListener('touchmove', (e) => {
+      if (state.isLocked) return;
+      if (e.touches.length === 2 && pinchStartDist > 0) {
+        e.preventDefault();
+        const dist = getTouchDist(e.touches);
+        const nextScale = pinchStartScale * (dist / pinchStartDist);
+        state.scale = Math.min(8, Math.max(0.2, nextScale));
+        renderLightboxCanvas();
+      }
+    }, { passive: false });
+
+    traceCanvas.addEventListener('wheel', (e) => {
+      if (state.isLocked || !state.processedCanvas) return;
+      e.preventDefault();
+      const zoomFactor = e.deltaY < 0 ? 1.09 : 0.91;
+      state.scale = Math.min(8, Math.max(0.2, state.scale * zoomFactor));
+      renderLightboxCanvas();
+    }, { passive: false });
+
+    modeButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.mode = btn.dataset.mode;
+        modeButtons.forEach((b) => {
+          const active = b.dataset.mode === state.mode;
+          b.className = `mode-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition whitespace-nowrap ${
+            active ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-white'
+          }`;
+        });
+
+        if (state.mode === 'threshold') {
+          thresholdLabel.textContent = 'Threshold';
+          thresholdVal.textContent = state.threshold;
+        } else if (state.mode === 'edge') {
+          thresholdLabel.textContent = 'Edge Sensitivity';
+          thresholdVal.textContent = state.threshold;
+        } else {
+          thresholdLabel.textContent = 'Contrast';
+          thresholdVal.textContent = state.threshold;
+        }
+
+        processImage();
+      });
+    });
+
+    invertBtn.addEventListener('click', () => {
+      state.invert = !state.invert;
+      invertBtn.classList.toggle('bg-slate-900', state.invert);
+      invertBtn.classList.toggle('text-white', state.invert);
+      invertBtn.classList.toggle('bg-slate-100', !state.invert);
+      invertBtn.classList.toggle('text-slate-700', !state.invert);
+      processImage();
+    });
+
+    flipBtn.addEventListener('click', () => {
+      state.flipX = !state.flipX;
+      flipBtn.classList.toggle('bg-slate-900', state.flipX);
+      flipBtn.classList.toggle('text-white', state.flipX);
+      flipBtn.classList.toggle('bg-slate-100', !state.flipX);
+      flipBtn.classList.toggle('text-slate-700', !state.flipX);
+      renderLightboxCanvas();
+    });
+
+    rotateLeftBtn.addEventListener('click', () => {
+      state.rotationDeg = (state.rotationDeg - 15) % 360;
+      renderLightboxCanvas();
+    });
+
+    rotateRightBtn.addEventListener('click', () => {
+      state.rotationDeg = (state.rotationDeg + 15) % 360;
+      renderLightboxCanvas();
+    });
+
+    resetPosBtn.addEventListener('click', () => {
+      resetTransform();
+      showToast('Position, zoom & rotation reset');
+    });
+
+    thresholdSlider.addEventListener('input', () => {
+      state.threshold = Number(thresholdSlider.value);
+      thresholdVal.textContent = state.threshold;
+      processImage();
+    });
+
+    gammaSlider.addEventListener('input', () => {
+      state.gamma = Number(gammaSlider.value) / 10;
+      gammaVal.textContent = state.gamma.toFixed(1);
+      processImage();
+    });
+
+    brightnessSlider.addEventListener('input', () => {
+      state.brightness = Number(brightnessSlider.value);
+      brightnessVal.textContent = state.brightness > 0 ? `+${state.brightness}` : state.brightness;
+      processImage();
+    });
+
+    async function triggerClipboardPaste() {
+      if (navigator.clipboard && navigator.clipboard.read) {
+        try {
+          const items = await navigator.clipboard.read();
+          for (const item of items) {
+            const imgType = item.types.find((t) => t.startsWith('image/'));
+            if (imgType) {
+              const blob = await item.getType(imgType);
+              loadImageFromFile(new File([blob], 'pasted-image.png', { type: imgType }));
+              return;
+            }
+          }
+          showToast('No image found in clipboard. Copy an image first, or press Ctrl+V.');
+        } catch {
+          showToast('Press Ctrl+V (or Cmd+V) to paste your copied image');
+        }
+      } else {
+        showToast('Press Ctrl+V (or Cmd+V) to paste your copied image');
+      }
+    }
+
+    pasteImageBtn.addEventListener('click', triggerClipboardPaste);
+
+    window.addEventListener('paste', (e) => {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type && item.type.startsWith('image/')) {
+          e.preventDefault();
+          const file = item.getAsFile();
+          if (file) loadImageFromFile(file);
+          return;
+        }
+      }
+    });
+
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) {
+        loadImageFromFile(e.target.files[0]);
+        fileInput.value = '';
+      }
+    });
+
+    urlForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = urlInput.value.trim();
+      if (!val) {
+        showToast('Paste a direct image URL first');
+        return;
+      }
+      loadImageFromSrc(val, 'URL Image');
+    });
+
+    let dragCounter = 0;
+    window.addEventListener('dragenter', (e) => {
+      e.preventDefault();
+      dragCounter++;
+      dropOverlay.classList.remove('hidden');
+    });
+
+    window.addEventListener('dragover', (e) => {
+      e.preventDefault();
+    });
+
+    window.addEventListener('dragleave', () => {
+      dragCounter = Math.max(0, dragCounter - 1);
+      if (dragCounter === 0) dropOverlay.classList.add('hidden');
+    });
+
+    window.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dragCounter = 0;
+      dropOverlay.classList.add('hidden');
+      const file = e.dataTransfer?.files?.[0];
+      if (file) {
+        loadImageFromFile(file);
+      } else {
+        const droppedUrl = e.dataTransfer?.getData('text/uri-list') || e.dataTransfer?.getData('text/plain');
+        if (droppedUrl && /^https?:\/\//i.test(droppedUrl.trim())) {
+          loadImageFromSrc(droppedUrl.trim(), 'Dropped Image');
+        }
+      }
+    });
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => {});
+      } else {
+        document.exitFullscreen?.().catch(() => {});
+      }
+    }
+
+    fullscreenBtn.addEventListener('click', toggleFullscreen);
+    fullscreenHeaderBtn.addEventListener('click', toggleFullscreen);
+
+    window.addEventListener('resize', resizeCanvas);
+
+    renderStarterTemplates();
+    loadJsonCatalog(
+      '/assets/pages.json',
+      'colouringItems',
+      colouringResultsGrid,
+      colouringStatus,
+      colouringSearchInput,
+      'colouring sheets'
+    );
+    loadJsonCatalog(
+      '/assets/edu/pages.json',
+      'eduItems',
+      eduResultsGrid,
+      eduStatus,
+      eduSearchInput,
+      'educational worksheets'
+    );
+  </script>
+</body>
+</html>
