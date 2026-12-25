@@ -18,8 +18,8 @@
     html, body {
       margin: 0;
       padding: 0;
-      background-color: #f8fafc;
-      color: #0f172a;
+      background-color: #000000;
+      color: #ffffff;
       overflow-x: hidden;
       min-height: 100%;
     }
@@ -567,7 +567,7 @@
         const dataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(tpl.svg);
         card.innerHTML = `
           <div class="w-full aspect-square rounded-xl bg-white border border-slate-100 flex items-center justify-center overflow-hidden p-2">
-            <img src="${dataUrl}" alt="${tpl.name}" class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-200" />
+            <img src="/${dataUrl}" alt="${tpl.name}" class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-200" />
           </div>
           <span class="text-xs font-semibold text-slate-800 w-full truncate text-center">${tpl.name}</span>
         `;
